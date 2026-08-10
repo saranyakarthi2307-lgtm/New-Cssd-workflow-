@@ -1,0 +1,6 @@
+{
+  "name": "CSSD Connect",
+  "description": "Central Sterile Supply Department (CSSD) Workflow Management Portal",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
