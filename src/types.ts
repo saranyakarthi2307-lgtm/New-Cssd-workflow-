@@ -15,6 +15,7 @@ export type NavModule =
   | 'Packaging'
   | 'Sterilization'
   | 'ETO Sterilization'
+  | 'Plasma / Low-Temperature Sterilization'
   | 'Storage'
   | 'Issue / Dispatch'
   | 'Traceability'
@@ -51,7 +52,7 @@ export interface EquipmentItem {
   id: string;
   name: string;
   code: string;
-  type: 'Autoclave' | 'ETO' | 'Washer' | 'Sealer' | 'Drying Cabinet';
+  type: 'Autoclave' | 'ETO' | 'Washer' | 'Sealer' | 'Drying Cabinet' | 'Plasma';
   status: 'In Sterilization' | 'Ready' | 'Cooling' | 'Maintenance' | 'Washing' | 'Idle';
   temperature?: string;
   pressure?: string;

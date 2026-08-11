@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 import { User } from '../../types';
 import { CreatorMark } from '../Common/CreatorMark';
+import { useCSSD, InventoryItem, StockMovement } from '../../context/CSSDContext';
 
 interface InventoryModuleProps {
   user: User;
@@ -47,388 +48,43 @@ interface InventoryModuleProps {
   onNavigateToTraceability: (packageOrRefId?: string) => void;
 }
 
-export interface InventoryItem {
-  id: string;
-  name: string;
-  itemId: string;
-  category: 
-    | 'Instrument Sets'
-    | 'Sterile Sets'
-    | 'Individual Instruments'
-    | 'Packaging Materials'
-    | 'Chemical Indicators'
-    | 'Biological Indicators'
-    | 'Consumables'
-    | 'ETO Supplies'
-    | 'Quarantine / Hold';
-  status: 'AVAILABLE' | 'LOW STOCK' | 'EXPIRING SOON' | 'QUARANTINE' | 'RESERVED' | 'OUT OF STOCK';
-  availableQty: number;
-  reservedQty: number;
-  sterileQty?: number;
-  minStock: number;
-  maxStock: number;
-  location: string;
-  lotNumber?: string;
-  expiryDate?: string;
-  packageId?: string;
-  trayId?: string;
-  barcode: string;
-  description: string;
-  lastMovement: string;
-  updatedBy: string;
-  
-  // Instrument Set Specific Fields
-  expectedInstruments?: number;
-  currentInstruments?: number;
-  missingDamaged?: number;
-  lastInspection?: string;
-  lastSterilizationLoad?: string;
-}
-
-export interface StockMovement {
-  id: string;
-  timestamp: string;
-  type: 'RECEIVED' | 'STERILIZED' | 'DISPATCHED' | 'QUARANTINED' | 'ADJUSTED';
-  quantityChange: string;
-  itemName: string;
-  referenceId: string;
-  details: string;
-  operator: string;
-}
-
-// SAMPLE DEMO INVENTORY DATA
-const INITIAL_INVENTORY: InventoryItem[] = [
-  {
-    id: 'inv-1',
-    name: 'Trauma Requisition Set',
-    itemId: 'SET-TRM-502',
-    category: 'Instrument Sets',
-    status: 'AVAILABLE',
-    availableQty: 24,
-    reservedQty: 3,
-    sterileQty: 21,
-    minStock: 5,
-    maxStock: 30,
-    location: 'SS-01 (General Sterile Rack A)',
-    lotNumber: 'BATCH-TRM-2026-08',
-    expiryDate: '2026-08-17',
-    packageId: 'PKG-2026-5158',
-    trayId: 'TRAY-ER-502',
-    barcode: 'BC-TRM-502-9038',
-    description: 'High-priority trauma emergency set with vascular, orthopaedic & bone instruments.',
-    lastMovement: 'DISPATCHED 4 units to OR-02 (Aug 10, 10:15 AM)',
-    updatedBy: 'Sterilization Specialist (EMP-8042)',
-    expectedInstruments: 24,
-    currentInstruments: 24,
-    missingDamaged: 0,
-    lastInspection: 'Aug 09 11:30 AM (Tech INS-502)',
-    lastSterilizationLoad: 'ST-2026-0809-004 (AUT-01 Getinge)'
-  },
-  {
-    id: 'inv-2',
-    name: 'Major Surgical Set',
-    itemId: 'SET-MAJ-804',
-    category: 'Instrument Sets',
-    status: 'AVAILABLE',
-    availableQty: 18,
-    reservedQty: 2,
-    sterileQty: 16,
-    minStock: 6,
-    maxStock: 25,
-    location: 'SS-03 (General Sterile Rack C)',
-    lotNumber: 'BATCH-MAJ-2026-04',
-    expiryDate: '2026-08-16',
-    packageId: 'PKG-2026-5130',
-    trayId: 'TRAY-OT-804',
-    barcode: 'BC-804921',
-    description: 'Comprehensive general surgery abdominal laparotomy set.',
-    lastMovement: 'DISPATCHED 2 units to OR-01 (Aug 10, 09:30 AM)',
-    updatedBy: 'Tech INS-502',
-    expectedInstruments: 32,
-    currentInstruments: 32,
-    missingDamaged: 0,
-    lastInspection: 'Aug 09 09:15 AM',
-    lastSterilizationLoad: 'ST-2026-0809-001'
-  },
-  {
-    id: 'inv-3',
-    name: 'Catheterization Tray',
-    itemId: 'SET-CATH-192',
-    category: 'Instrument Sets',
-    status: 'AVAILABLE',
-    availableQty: 11,
-    reservedQty: 2,
-    sterileQty: 9,
-    minStock: 4,
-    maxStock: 20,
-    location: 'SS-01 (General Sterile Rack A)',
-    lotNumber: 'BATCH-CATH-2026-11',
-    expiryDate: '2026-08-15',
-    packageId: 'PKG-2026-5112',
-    trayId: 'TRAY-ICU-105',
-    barcode: 'BC-105772',
-    description: 'Sterile urinary catheter insertion procedure set.',
-    lastMovement: 'RESTOCKED +5 units (Aug 09, 04:00 PM)',
-    updatedBy: 'Tech PKG-202',
-    expectedInstruments: 12,
-    currentInstruments: 12,
-    missingDamaged: 0,
-    lastInspection: 'Aug 08 02:00 PM',
-    lastSterilizationLoad: 'ST-2026-0808-003'
-  },
-  {
-    id: 'inv-4',
-    name: 'Medical Grade Sterilization Pouch',
-    itemId: 'MAT-PCH-884',
-    category: 'Packaging Materials',
-    status: 'AVAILABLE',
-    availableQty: 420,
-    reservedQty: 0,
-    minStock: 150,
-    maxStock: 1000,
-    location: 'RM-02 (Consumable Store Shelf B)',
-    lotNumber: 'LOT-2026-PB884',
-    expiryDate: '2028-12-31',
-    barcode: 'BC-MAT-PCH-884',
-    description: 'Self-seal medical grade paper/film pouch (200mm x 300mm). ISO 11607 compliant.',
-    lastMovement: 'RECEIVED +200 pouches from PO-8812 (Aug 08, 04:30 PM)',
-    updatedBy: 'Supply Chain Lead'
-  },
-  {
-    id: 'inv-5',
-    name: 'Class 5 Integrating Indicator',
-    itemId: 'IND-CLS5-12',
-    category: 'Chemical Indicators',
-    status: 'LOW STOCK',
-    availableQty: 86,
-    reservedQty: 0,
-    minStock: 100,
-    maxStock: 500,
-    location: 'RM-01 (Quality Testing Storage)',
-    lotNumber: 'INT-IND-2026-12',
-    expiryDate: '2027-10-15',
-    barcode: 'BC-IND-CLS5-12',
-    description: 'Steam chemical integrating indicator strip for 134°C sterilization cycles.',
-    lastMovement: 'CONSUMED -30 strips for Steam Load #04 (Aug 09, 01:30 PM)',
-    updatedBy: 'Quality Assurance Lead'
-  },
-  {
-    id: 'inv-6',
-    name: 'Rapid Biological Indicator',
-    itemId: 'IND-BIO-082',
-    category: 'Biological Indicators',
-    status: 'EXPIRING SOON',
-    availableQty: 42,
-    reservedQty: 0,
-    minStock: 50,
-    maxStock: 300,
-    location: 'RM-01 (Incubation Station Cabinet A)',
-    lotNumber: '2026-B82',
-    expiryDate: '2026-08-31',
-    barcode: 'BC-IND-BIO-082',
-    description: 'Geobacillus stearothermophilus 24-hr rapid readout vials for steam autoclaves.',
-    lastMovement: 'USED 2 vials for Bowie-Dick incubation (Aug 10, 06:15 AM)',
-    updatedBy: 'Quality Assurance Auditor'
-  },
-  {
-    id: 'inv-7',
-    name: 'Vascular Bypass Micro Instrument Set',
-    itemId: 'SET-VAS-109',
-    category: 'Quarantine / Hold',
-    status: 'QUARANTINE',
-    availableQty: 1,
-    reservedQty: 0,
-    sterileQty: 0,
-    minStock: 2,
-    maxStock: 10,
-    location: 'SS-06 (Sterile Storage Quarantine Rack)',
-    lotNumber: 'BATCH-VAS-2026-09',
-    expiryDate: 'ON HOLD',
-    packageId: 'PKG-2026-5145',
-    trayId: 'TRAY-VAS-109',
-    barcode: 'BC-VAS-109-9058',
-    description: 'Micro-vascular delicate instrument set QUARANTINED due to CSR wrapper tear.',
-    lastMovement: 'QUARANTINED -1 unit due to packaging exception (Aug 10, 11:15 AM)',
-    updatedBy: 'QA Auditor (EMP-9011)',
-    expectedInstruments: 18,
-    currentInstruments: 18,
-    missingDamaged: 0,
-    lastInspection: 'Aug 09 08:00 AM',
-    lastSterilizationLoad: 'ST-2026-0809-003'
-  },
-  {
-    id: 'inv-8',
-    name: 'ETO Gas Cartridge (100g 100% EO)',
-    itemId: 'ETO-CRT-100',
-    category: 'ETO Supplies',
-    status: 'LOW STOCK',
-    availableQty: 14,
-    reservedQty: 2,
-    minStock: 20,
-    maxStock: 100,
-    location: 'ETO-STOR-01 (Hazardous Storage Vault)',
-    lotNumber: 'EO-2026-0091',
-    expiryDate: '2027-05-20',
-    barcode: 'BC-ETO-CRT-100',
-    description: 'Single-use 100g 100% Ethylene Oxide gas cartridge for 3M Steri-Vac sterilizers.',
-    lastMovement: 'CONSUMED 1 cartridge for ETO Load ETO-2026-0809-01 (Aug 09, 05:00 PM)',
-    updatedBy: 'ETO Operator'
-  },
-  {
-    id: 'inv-9',
-    name: 'Micro-Vascular Forceps (Individual 1.5mm)',
-    itemId: 'INST-FOR-102',
-    category: 'Individual Instruments',
-    status: 'AVAILABLE',
-    availableQty: 15,
-    reservedQty: 1,
-    sterileQty: 10,
-    minStock: 5,
-    maxStock: 40,
-    location: 'SS-04 (Individual Backup Rack)',
-    lotNumber: 'LOT-INST-882',
-    expiryDate: '2028-12-31',
-    barcode: 'BC-INST-FOR-102',
-    description: 'Titanium micro-vascular forceps with 0.3mm platform tip.',
-    lastMovement: 'ADDED +3 replacement forceps (Aug 07, 02:20 PM)',
-    updatedBy: 'Tech INS-108'
-  },
-  {
-    id: 'inv-10',
-    name: 'Nonwoven CSR Wrap 36" x 36"',
-    itemId: 'MAT-WRP-3636',
-    category: 'Packaging Materials',
-    status: 'AVAILABLE',
-    availableQty: 310,
-    reservedQty: 10,
-    minStock: 200,
-    maxStock: 800,
-    location: 'RM-02 (Packaging Storage Rack C)',
-    lotNumber: 'LOT-WRP-9921',
-    expiryDate: '2029-01-15',
-    barcode: 'BC-MAT-WRP-3636',
-    description: 'Heavy duty dual-color SMS nonwoven sterile barrier wrap sheets.',
-    lastMovement: 'RECEIVED +500 sheets (Aug 05, 11:00 AM)',
-    updatedBy: 'Supply Chain Lead'
-  },
-  {
-    id: 'inv-11',
-    name: 'Orthopedic Power Tool Set',
-    itemId: 'SET-ORTH-201',
-    category: 'Instrument Sets',
-    status: 'RESERVED',
-    availableQty: 5,
-    reservedQty: 3,
-    sterileQty: 2,
-    minStock: 2,
-    maxStock: 10,
-    location: 'SS-02 (Ortho Dedicated Bay)',
-    lotNumber: 'BATCH-ORTH-2026-01',
-    expiryDate: '2026-08-16',
-    packageId: 'PKG-2026-5102',
-    trayId: 'TRAY-ORTH-201',
-    barcode: 'BC-201884',
-    description: 'Power driver, sagittal saw, and reaming handpieces set for ortho joint cases.',
-    lastMovement: 'RESERVED 3 sets for OR-04 Elective Ortho (Aug 10, 08:00 AM)',
-    updatedBy: 'Tech DEC-3029',
-    expectedInstruments: 14,
-    currentInstruments: 14,
-    missingDamaged: 0,
-    lastInspection: 'Aug 09 03:45 PM',
-    lastSterilizationLoad: 'ST-2026-0809-002'
-  },
-  {
-    id: 'inv-12',
-    name: 'Enzymatic Detergent Solution (5 Liters)',
-    itemId: 'CNS-DET-500',
-    category: 'Consumables',
-    status: 'AVAILABLE',
-    availableQty: 38,
-    reservedQty: 0,
-    minStock: 15,
-    maxStock: 100,
-    location: 'RM-03 (Decontamination Chemical Store)',
-    lotNumber: 'LOT-DET-2026-55',
-    expiryDate: '2027-11-30',
-    barcode: 'BC-CNS-DET-500',
-    description: 'Multi-enzyme low-foaming concentrate for automated washer disinfectors & ultrasonic baths.',
-    lastMovement: 'RESTOCKED +20 drums (Aug 06, 09:00 AM)',
-    updatedBy: 'Decontamination Specialist'
-  }
-];
-
-// RECENT DEMO STOCK MOVEMENTS
-const DEMO_STOCK_MOVEMENTS: StockMovement[] = [
-  {
-    id: 'mov-1',
-    timestamp: 'Aug 09, 12:15 PM',
-    type: 'RECEIVED',
-    quantityChange: '+20',
-    itemName: 'Trauma Requisition Set',
-    referenceId: 'PKG-2026-5158',
-    details: 'From Inspection & Assembly Stage 4',
-    operator: 'Tech PKG-202'
-  },
-  {
-    id: 'mov-2',
-    timestamp: 'Aug 09, 02:00 PM',
-    type: 'STERILIZED',
-    quantityChange: '+12',
-    itemName: 'Trauma Requisition Set',
-    referenceId: 'ST-2026-0809-004',
-    details: 'Autoclave #01 Getinge — Class 5 CI & BI Verified',
-    operator: 'Tech STR-102'
-  },
-  {
-    id: 'mov-3',
-    timestamp: 'Aug 10, 09:30 AM',
-    type: 'DISPATCHED',
-    quantityChange: '-4',
-    itemName: 'Major Surgical Set',
-    referenceId: 'REQ-2026-OT-0185',
-    details: 'Handover to Nurse Sarah (Operating Theatre OR-02)',
-    operator: 'Tech DSP-104'
-  },
-  {
-    id: 'mov-4',
-    timestamp: 'Aug 10, 11:15 AM',
-    type: 'QUARANTINED',
-    quantityChange: '-1',
-    itemName: 'Vascular Bypass Micro Instrument Set',
-    referenceId: 'PKG-2026-5145',
-    details: 'Package integrity exception (Corner wrap tear detected in SS-06)',
-    operator: 'Tech STR-104 & QA Lead'
-  },
-  {
-    id: 'mov-5',
-    timestamp: 'Aug 08, 04:30 PM',
-    type: 'RECEIVED',
-    quantityChange: '+200',
-    itemName: 'Medical Grade Sterilization Pouch',
-    referenceId: 'PO-2026-8812',
-    details: 'Purchase Order Intake — Verified ISO 11607 Certificate',
-    operator: 'Supply Chain Lead'
-  }
-];
-
 export const InventoryModule: React.FC<InventoryModuleProps> = ({
   user,
   onBackToDashboard,
   onNavigateToTraceability
 }) => {
+  const { 
+    inventory = [], 
+    stockMovements = [], 
+    receiveStock, 
+    issueStock, 
+    consumeStock, 
+    adjustQuantity: adjustStock, 
+    quarantineStock, 
+    disposeStock, 
+    reserveStock 
+  } = useCSSD();
+
+  const inventoryList = inventory;
+  const movements = stockMovements;
+
   // Search & Filter State
   const [searchInput, setSearchInput] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [inventoryList, setInventoryList] = useState<InventoryItem[]>(INITIAL_INVENTORY);
-  const [movements, setMovements] = useState<StockMovement[]>(DEMO_STOCK_MOVEMENTS);
 
   // Selected item modal / detail state
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
 
-  // Modal / Dialog state for action buttons
+  // Functional Modal / Dialog state for stock actions
   const [activeModal, setActiveModal] = useState<string | null>(null);
   const [modalTitle, setModalTitle] = useState<string>('');
   const [modalBody, setModalBody] = useState<React.ReactNode>(null);
+
+  // Form states for stock operations
+  const [opItemId, setOpItemId] = useState<string>('');
+  const [opQuantity, setOpQuantity] = useState<number>(1);
+  const [opReason, setOpReason] = useState<string>('');
+  const [opRef, setOpRef] = useState<string>('');
 
   // Quick category list
   const categories = [
@@ -443,6 +99,21 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
     'ETO Supplies',
     'Quarantine / Hold'
   ];
+
+  // Dynamic statistics
+  const totalItems = inventoryList.reduce((acc, item) => acc + item.availableQty, 0);
+  const sterileSetsCount = inventoryList
+    .filter(i => i.category === 'Sterile Sets' || i.category === 'Instrument Sets')
+    .reduce((acc, item) => acc + (item.sterileQty || 0), 0);
+  const instrumentSetsCount = inventoryList
+    .filter(i => i.category === 'Instrument Sets')
+    .reduce((acc, item) => acc + item.availableQty, 0);
+  const consumablesCount = inventoryList
+    .filter(i => i.category === 'Consumables' || i.category === 'Packaging Materials')
+    .reduce((acc, item) => acc + item.availableQty, 0);
+  const lowStockItems = inventoryList.filter(i => i.status === 'LOW STOCK' || i.availableQty <= i.minStock);
+  const expiringSoonItems = inventoryList.filter(i => i.status === 'EXPIRING SOON');
+  const quarantineItems = inventoryList.filter(i => i.status === 'QUARANTINE' || i.category === 'Quarantine / Hold');
 
   // Search and Category filtering
   const filteredItems = inventoryList.filter(item => {
@@ -472,60 +143,93 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
     );
   });
 
-  // Action Button Handler Simulation
-  const handleActionClick = (actionName: string) => {
-    setModalTitle(`${actionName} (FRONTEND SIMULATION)`);
-    
-    if (actionName === 'Scan Barcode / QR') {
-      setModalBody(
-        <div className="space-y-4 text-xs text-slate-300">
-          <div className="p-3.5 bg-cyan-500/10 border border-cyan-500/30 rounded-2xl flex items-start gap-3">
-            <QrCode className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold text-cyan-300">Scanner integration coming in a future phase.</p>
-              <p className="text-[11px] text-slate-400 mt-1">
-                USB / Bluetooth 2D GS1 DataMatrix scanner interface simulation. You can use the search bar to filter items instantly by Item ID, Lot #, or Package ID.
-              </p>
-            </div>
-          </div>
-        </div>
-      );
-    } else if (actionName === '+ Add Inventory Item') {
-      setModalBody(
-        <div className="space-y-3 text-xs text-slate-300 font-sans">
-          <p className="text-amber-400 font-semibold">Demo Form — Frontend Simulation Only</p>
-          <div className="grid grid-cols-2 gap-2 text-[11px]">
-            <div>
-              <label className="text-slate-400 block mb-1">Item Name</label>
-              <input type="text" placeholder="e.g. Laparotomy Tray" className="w-full bg-slate-950 border border-slate-800 p-2 rounded-xl text-slate-200" />
-            </div>
-            <div>
-              <label className="text-slate-400 block mb-1">Item ID</label>
-              <input type="text" placeholder="e.g. SET-LAP-301" className="w-full bg-slate-950 border border-slate-800 p-2 rounded-xl text-slate-200" />
-            </div>
-          </div>
-          <p className="text-[10px] text-slate-500 pt-2 border-t border-slate-800">
-            Note: Adding items in demo mode does not mutate permanent hospital databases.
-          </p>
-        </div>
-      );
-    } else {
-      setModalBody(
-        <div className="space-y-3 text-xs text-slate-300">
-          <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl">
-            <p className="font-bold text-cyan-300">{actionName} Executed</p>
-            <p className="text-[11px] text-slate-400 mt-1">
-              Frontend interaction recorded for station <strong className="text-slate-200">Inventory Control Workstation (Terminal #04)</strong> by <strong className="text-slate-200">{user.name}</strong> ({user.employeeId}).
-            </p>
-          </div>
-          <p className="text-[10px] text-slate-500">
-            SIMULATED FRONTEND DATA • No backend transaction committed.
-          </p>
-        </div>
-      );
-    }
+  // Action Handlers for Functional Stock Operations
+  const handleOpenReceiveModal = () => {
+    const firstItem = inventoryList[0];
+    setOpItemId(firstItem ? firstItem.id : '');
+    setOpQuantity(10);
+    setOpRef('PO-' + Math.floor(1000 + Math.random() * 9000));
+    setOpReason('Stock Intake Intake');
+    setModalTitle('Stock Receive Operation');
+    setActiveModal('receive');
+  };
 
-    setActiveModal(actionName);
+  const handleOpenAdjustModal = () => {
+    const firstItem = inventoryList[0];
+    setOpItemId(firstItem ? firstItem.id : '');
+    setOpQuantity(0);
+    setOpReason('Physical Count Reconciliation');
+    setOpRef('AUD-' + Math.floor(1000 + Math.random() * 9000));
+    setModalTitle('Stock Quantity Adjustment');
+    setActiveModal('adjust');
+  };
+
+  const handleOpenReserveModal = () => {
+    const firstItem = inventoryList[0];
+    setOpItemId(firstItem ? firstItem.id : '');
+    setOpQuantity(1);
+    setOpReason('OR Reservation Request');
+    setOpRef('RES-' + Math.floor(1000 + Math.random() * 9000));
+    setModalTitle('Reserve Stock for OR');
+    setActiveModal('reserve');
+  };
+
+  const handleOpenQuarantineModal = (item?: InventoryItem) => {
+    const target = item || inventoryList[0];
+    setOpItemId(target ? target.id : '');
+    setOpReason('Packaging Integrity Defect / Wrapper Tear');
+    setModalTitle('Quarantine Item');
+    setActiveModal('quarantine');
+  };
+
+  const handleOpenDisposeModal = (item?: InventoryItem) => {
+    const target = item || inventoryList[0];
+    setOpItemId(target ? target.id : '');
+    setOpQuantity(1);
+    setOpReason('Expired / Damaged Disposal');
+    setModalTitle('Dispose / Condemn Item');
+    setActiveModal('dispose');
+  };
+
+  const handleExecuteReceive = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!opItemId) return;
+    receiveStock(opItemId, Number(opQuantity), user.name, opRef, opReason);
+    setActiveModal(null);
+  };
+
+  const handleExecuteAdjust = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!opItemId) return;
+    adjustStock(opItemId, Number(opQuantity), user.name, opReason);
+    setActiveModal(null);
+  };
+
+  const handleExecuteReserve = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!opItemId) return;
+    reserveStock(opItemId, Number(opQuantity), user.name, opReason);
+    setActiveModal(null);
+  };
+
+  const handleExecuteQuarantine = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!opItemId) return;
+    quarantineStock(opItemId, user.name, opReason);
+    if (selectedItem && selectedItem.id === opItemId) {
+      setSelectedItem(null);
+    }
+    setActiveModal(null);
+  };
+
+  const handleExecuteDispose = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!opItemId) return;
+    disposeStock(opItemId, Number(opQuantity), user.name, opReason);
+    if (selectedItem && selectedItem.id === opItemId) {
+      setSelectedItem(null);
+    }
+    setActiveModal(null);
   };
 
   const getStatusBadge = (status: InventoryItem['status']) => {
@@ -658,43 +362,43 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
         
         <div className="p-4 bg-slate-900/90 border border-slate-800 rounded-2xl space-y-1 shadow-lg">
           <span className="text-[10px] text-slate-400 font-mono uppercase block font-medium">Total Items</span>
-          <span className="text-xl font-extrabold font-mono text-slate-100 block">1,842</span>
-          <span className="text-[10px] text-slate-500 font-mono">All CSSD SKUs</span>
+          <span className="text-xl font-extrabold font-mono text-slate-100 block">{totalItems.toLocaleString()}</span>
+          <span className="text-[10px] text-slate-500 font-mono">All CSSD SKUs ({inventoryList.length} Types)</span>
         </div>
 
         <div className="p-4 bg-slate-900/90 border border-slate-800 rounded-2xl space-y-1 shadow-lg">
           <span className="text-[10px] text-slate-400 font-mono uppercase block font-medium">Sterile Sets</span>
-          <span className="text-xl font-extrabold font-mono text-cyan-300 block">1,240</span>
+          <span className="text-xl font-extrabold font-mono text-cyan-300 block">{sterileSetsCount}</span>
           <span className="text-[10px] text-cyan-400/80 font-mono">In Storage Racks</span>
         </div>
 
         <div className="p-4 bg-slate-900/90 border border-slate-800 rounded-2xl space-y-1 shadow-lg">
           <span className="text-[10px] text-slate-400 font-mono uppercase block font-medium">Instrument Sets</span>
-          <span className="text-xl font-extrabold font-mono text-blue-300 block">386</span>
+          <span className="text-xl font-extrabold font-mono text-blue-300 block">{instrumentSetsCount}</span>
           <span className="text-[10px] text-slate-500 font-mono">Trays & Baskets</span>
         </div>
 
         <div className="p-4 bg-slate-900/90 border border-slate-800 rounded-2xl space-y-1 shadow-lg">
           <span className="text-[10px] text-slate-400 font-mono uppercase block font-medium">Consumables</span>
-          <span className="text-xl font-extrabold font-mono text-indigo-300 block">216</span>
+          <span className="text-xl font-extrabold font-mono text-indigo-300 block">{consumablesCount}</span>
           <span className="text-[10px] text-slate-500 font-mono">Pouches & Wraps</span>
         </div>
 
         <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl space-y-1 shadow-lg">
           <span className="text-[10px] text-amber-400 font-mono uppercase block font-bold">Low Stock</span>
-          <span className="text-xl font-extrabold font-mono text-amber-300 block">08</span>
+          <span className="text-xl font-extrabold font-mono text-amber-300 block">{lowStockItems.length}</span>
           <span className="text-[10px] text-amber-400/80 font-mono">Reorder Needed</span>
         </div>
 
         <div className="p-4 bg-purple-500/10 border border-purple-500/30 rounded-2xl space-y-1 shadow-lg">
           <span className="text-[10px] text-purple-400 font-mono uppercase block font-bold">Expiring Soon</span>
-          <span className="text-xl font-extrabold font-mono text-purple-300 block">12</span>
+          <span className="text-xl font-extrabold font-mono text-purple-300 block">{expiringSoonItems.length}</span>
           <span className="text-[10px] text-purple-400/80 font-mono">Within 30 Days</span>
         </div>
 
         <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-2xl space-y-1 shadow-lg col-span-2 sm:col-span-1">
           <span className="text-[10px] text-rose-400 font-mono uppercase block font-bold">Quarantine / Hold</span>
-          <span className="text-xl font-extrabold font-mono text-rose-300 block">04</span>
+          <span className="text-xl font-extrabold font-mono text-rose-300 block">{quarantineItems.length}</span>
           <span className="text-[10px] text-rose-400/80 font-mono">Blocked From Issue</span>
         </div>
 
@@ -715,7 +419,22 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => handleActionClick('Scan Barcode / QR')}
+              onClick={() => {
+                setModalTitle('Scan Barcode / QR Scanner');
+                setModalBody(
+                  <div className="space-y-3 text-xs text-slate-300">
+                    <p className="text-slate-400">Enter or scan any Barcode or Package GS1 DataMatrix code:</p>
+                    <input 
+                      type="text" 
+                      placeholder="e.g. BC-TRM-502-9038 or PKG-2026-5158" 
+                      className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono"
+                      onChange={(e) => setSearchInput(e.target.value)}
+                    />
+                    <p className="text-[11px] text-cyan-400">Searching updates main table automatically.</p>
+                  </div>
+                );
+                setActiveModal('scan');
+              }}
               id="inventory-scan-barcode-btn"
               className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
             >
@@ -799,62 +518,53 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
       <div className="bg-slate-900/90 border border-slate-800 p-4 rounded-2xl shadow-lg flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-300 font-mono">
           <Sliders className="w-4 h-4 text-cyan-400" />
-          <span>Workstation Actions</span>
+          <span>Workstation Operations</span>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
-            onClick={() => handleActionClick('+ Add Inventory Item')}
-            id="inventory-add-item-btn"
-            className="px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" /> + Add Inventory Item
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleActionClick('Stock Receive')}
+            onClick={handleOpenReceiveModal}
             id="inventory-receive-btn"
-            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
           >
-            <ArrowDownLeft className="w-3.5 h-3.5 text-emerald-400" /> Stock Receive
+            <ArrowDownLeft className="w-4 h-4" /> Stock Receive
           </button>
 
           <button
             type="button"
-            onClick={() => handleActionClick('Stock Adjustment')}
+            onClick={handleOpenAdjustModal}
             id="inventory-adjust-btn"
-            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5 text-amber-400" /> Stock Adjustment
           </button>
 
           <button
             type="button"
-            onClick={() => handleActionClick('Transfer Location')}
-            id="inventory-transfer-btn"
-            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-          >
-            <MapPin className="w-3.5 h-3.5 text-blue-400" /> Transfer Location
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleActionClick('Reserve Stock')}
+            onClick={handleOpenReserveModal}
             id="inventory-reserve-btn"
-            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <Tag className="w-3.5 h-3.5 text-indigo-400" /> Reserve Stock
+            <Tag className="w-3.5 h-3.5 text-cyan-400" /> Reserve Stock
           </button>
 
           <button
             type="button"
-            onClick={() => handleActionClick('Export Inventory Report')}
-            id="inventory-export-btn"
-            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            onClick={() => handleOpenQuarantineModal()}
+            id="inventory-quarantine-btn"
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-cyan-400" /> Export Inventory Report
+            <AlertCircle className="w-3.5 h-3.5 text-rose-400" /> Quarantine
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleOpenDisposeModal()}
+            id="inventory-dispose-btn"
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-purple-300 border border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5 text-purple-400" /> Condemn / Dispose
           </button>
         </div>
       </div>
@@ -1009,56 +719,55 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
             <AlertTriangle className="w-4 h-4 text-amber-400" /> CSSD Low Stock & Expiry Quality Alerts
           </h3>
           <span className="text-[10px] font-mono text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/30">
-            4 Action Items
+            {lowStockItems.length + expiringSoonItems.length + quarantineItems.length} Quality Warnings
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-          
-          <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-amber-300 uppercase font-mono text-[10px]">LOW STOCK ALERT</span>
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+          {lowStockItems.map(item => (
+            <div key={'low-' + item.id} className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-amber-300 uppercase font-mono text-[10px]">LOW STOCK ALERT</span>
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+              </div>
+              <p className="font-bold text-slate-100">{item.name}</p>
+              <p className="text-[11px] text-amber-200/80 font-mono">
+                {item.availableQty} available (Minimum required: {item.minStock})
+              </p>
             </div>
-            <p className="font-bold text-slate-100">Class 5 Integrating Indicator</p>
-            <p className="text-[11px] text-amber-200/80 font-mono">
-              86 available (Minimum required: 100)
-            </p>
-          </div>
+          ))}
 
-          <div className="p-3.5 bg-purple-500/10 border border-purple-500/30 rounded-2xl space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-purple-300 uppercase font-mono text-[10px]">EXPIRING SOON</span>
-              <Clock className="w-3.5 h-3.5 text-purple-400" />
+          {expiringSoonItems.map(item => (
+            <div key={'exp-' + item.id} className="p-3.5 bg-purple-500/10 border border-purple-500/30 rounded-2xl space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-purple-300 uppercase font-mono text-[10px]">EXPIRING SOON</span>
+                <Clock className="w-3.5 h-3.5 text-purple-400" />
+              </div>
+              <p className="font-bold text-slate-100">{item.name}</p>
+              <p className="text-[11px] text-purple-200/80 font-mono">
+                Lot #{item.lotNumber || 'N/A'} • Expiry: {item.expiryDate || 'N/A'}
+              </p>
             </div>
-            <p className="font-bold text-slate-100">Rapid Biological Indicator</p>
-            <p className="text-[11px] text-purple-200/80 font-mono">
-              Lot #2026-B82 • Expiry: 08/31/2026
-            </p>
-          </div>
+          ))}
 
-          <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-amber-300 uppercase font-mono text-[10px]">LOW STOCK ALERT</span>
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+          {quarantineItems.map(item => (
+            <div key={'qua-' + item.id} className="p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-2xl space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-rose-300 uppercase font-mono text-[10px]">QUARANTINE / HOLD</span>
+                <AlertCircle className="w-3.5 h-3.5 text-rose-400" />
+              </div>
+              <p className="font-bold text-slate-100">{item.name}</p>
+              <p className="text-[11px] text-rose-200/80 font-mono">
+                Do not issue until QA clearance ({item.itemId})
+              </p>
             </div>
-            <p className="font-bold text-slate-100">ETO Gas Cartridge (100g 100% EO)</p>
-            <p className="text-[11px] text-amber-200/80 font-mono">
-              14 available (Below reorder threshold: 20)
-            </p>
-          </div>
+          ))}
 
-          <div className="p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-2xl space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-rose-300 uppercase font-mono text-[10px]">QUARANTINE / HOLD</span>
-              <AlertCircle className="w-3.5 h-3.5 text-rose-400" />
+          {lowStockItems.length === 0 && expiringSoonItems.length === 0 && quarantineItems.length === 0 && (
+            <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl col-span-full text-center text-emerald-300 text-xs">
+              <p className="font-bold">All inventory items are within normal operational limits.</p>
             </div>
-            <p className="font-bold text-slate-100">Package PKG-2026-5145</p>
-            <p className="text-[11px] text-rose-200/80 font-mono">
-              Do not issue until QA clearance (Wrapper tear)
-            </p>
-          </div>
-
+          )}
         </div>
       </div>
 
@@ -1205,6 +914,27 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
               </div>
             )}
 
+            {/* Quick Action Bar for Item */}
+            <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-xs font-mono font-bold text-slate-300">Item Management:</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleOpenQuarantineModal(selectedItem)}
+                  className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-bold hover:bg-rose-500/30 transition-colors"
+                >
+                  Quarantine Item
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenDisposeModal(selectedItem)}
+                  className="px-3 py-1.5 rounded-xl bg-purple-500/20 text-purple-300 border border-purple-500/40 text-xs font-bold hover:bg-purple-500/30 transition-colors"
+                >
+                  Condemn / Dispose
+                </button>
+              </div>
+            </div>
+
             {/* Action Footer */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-800">
               {/* Traceability Link Button */}
@@ -1238,34 +968,195 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({
         </div>
       )}
 
-      {/* 10. ACTION SIMULATION MODAL */}
-      {activeModal && (
+      {/* 10. ACTION DIALOG MODALS */}
+      {activeModal === 'receive' && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative animate-scale-up">
-            
+          <form onSubmit={handleExecuteReceive} className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="font-bold text-slate-100 text-sm">{modalTitle}</h3>
-              <button
-                type="button"
-                onClick={() => setActiveModal(null)}
-                className="p-1 text-slate-400 hover:text-slate-100"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-100"><X className="w-4 h-4" /></button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">Select Inventory Item</label>
+                <select value={opItemId} onChange={e => setOpItemId(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono">
+                  {inventoryList.map(i => <option key={i.id} value={i.id}>{i.name} ({i.itemId})</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">Quantity Received</label>
+                <input type="number" min="1" value={opQuantity} onChange={e => setOpQuantity(Number(e.target.value))} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono" />
+              </div>
+
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">PO / Delivery Reference #</label>
+                <input type="text" value={opRef} onChange={e => setOpRef(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono" />
+              </div>
+
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">Intake Note / Supplier</label>
+                <input type="text" value={opReason} onChange={e => setOpReason(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono" />
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end gap-2">
+              <button type="button" onClick={() => setActiveModal(null)} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Commit Receive</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {activeModal === 'adjust' && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <form onSubmit={handleExecuteAdjust} className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="font-bold text-slate-100 text-sm">{modalTitle}</h3>
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-100"><X className="w-4 h-4" /></button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">Select Inventory Item</label>
+                <select value={opItemId} onChange={e => setOpItemId(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono">
+                  {inventoryList.map(i => <option key={i.id} value={i.id}>{i.name} (Cur: {i.availableQty})</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">New Exact Available Qty</label>
+                <input type="number" min="0" value={opQuantity} onChange={e => setOpQuantity(Number(e.target.value))} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono" />
+              </div>
+
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">Adjustment Reason / Audit Notes</label>
+                <input type="text" value={opReason} onChange={e => setOpReason(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono" />
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end gap-2">
+              <button type="button" onClick={() => setActiveModal(null)} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">Update Stock</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {activeModal === 'reserve' && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <form onSubmit={handleExecuteReserve} className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="font-bold text-slate-100 text-sm">{modalTitle}</h3>
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-100"><X className="w-4 h-4" /></button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">Select Inventory Item</label>
+                <select value={opItemId} onChange={e => setOpItemId(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono">
+                  {inventoryList.map(i => <option key={i.id} value={i.id}>{i.name} (Avail: {i.availableQty})</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">Reservation Quantity</label>
+                <input type="number" min="1" value={opQuantity} onChange={e => setOpQuantity(Number(e.target.value))} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono" />
+              </div>
+
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">OR / Surgery Request Details</label>
+                <input type="text" value={opReason} onChange={e => setOpReason(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono" />
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end gap-2">
+              <button type="button" onClick={() => setActiveModal(null)} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">Reserve Stock</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {activeModal === 'quarantine' && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <form onSubmit={handleExecuteQuarantine} className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="font-bold text-slate-100 text-sm text-rose-400">{modalTitle}</h3>
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-100"><X className="w-4 h-4" /></button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">Item to Quarantine</label>
+                <select value={opItemId} onChange={e => setOpItemId(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono">
+                  {inventoryList.map(i => <option key={i.id} value={i.id}>{i.name} ({i.itemId})</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">Reason for Quarantine / Hold</label>
+                <textarea rows={3} value={opReason} onChange={e => setOpReason(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono" />
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end gap-2">
+              <button type="button" onClick={() => setActiveModal(null)} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold text-xs">Set Quarantine</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {activeModal === 'dispose' && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <form onSubmit={handleExecuteDispose} className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="font-bold text-slate-100 text-sm text-purple-400">{modalTitle}</h3>
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-100"><X className="w-4 h-4" /></button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">Item to Condemn / Dispose</label>
+                <select value={opItemId} onChange={e => setOpItemId(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono">
+                  {inventoryList.map(i => <option key={i.id} value={i.id}>{i.name} (Avail: {i.availableQty})</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">Quantity to Condemn</label>
+                <input type="number" min="1" value={opQuantity} onChange={e => setOpQuantity(Number(e.target.value))} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono" />
+              </div>
+
+              <div>
+                <label className="text-slate-400 block mb-1 font-mono">Disposal / Condemn Justification</label>
+                <input type="text" value={opReason} onChange={e => setOpReason(e.target.value)} className="w-full bg-slate-950 border border-slate-800 p-2.5 rounded-xl text-slate-100 font-mono" />
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end gap-2">
+              <button type="button" onClick={() => setActiveModal(null)} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 font-bold text-xs">Confirm Disposal</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {activeModal === 'scan' && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="font-bold text-slate-100 text-sm">{modalTitle}</h3>
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-slate-400 hover:text-slate-100"><X className="w-4 h-4" /></button>
             </div>
 
             <div>{modalBody}</div>
 
             <div className="pt-2 text-right">
-              <button
-                type="button"
-                onClick={() => setActiveModal(null)}
-                className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition-colors cursor-pointer"
-              >
-                Acknowledge
-              </button>
+              <button type="button" onClick={() => setActiveModal(null)} className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs">Close</button>
             </div>
-
           </div>
         </div>
       )}

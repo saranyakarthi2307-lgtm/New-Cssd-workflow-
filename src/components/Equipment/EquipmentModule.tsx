@@ -62,6 +62,7 @@ export interface EquipmentRecord {
   category: 
     | 'Steam Sterilizers'
     | 'ETO Sterilizers'
+    | 'Low-Temperature / Plasma Sterilizers'
     | 'Washer / Disinfectors'
     | 'Ultrasonic Cleaners'
     | 'Heat Sealers'
@@ -209,6 +210,56 @@ const INITIAL_EQUIPMENT: EquipmentRecord[] = [
     lastUpdated: 'Aug 10, 2026 12:15 PM',
     relatedTraceabilityId: 'ETO-2026-0809-01',
     description: '100% Ethylene Oxide low-temperature sterilizer with integrated aeration exhaust.'
+  },
+  {
+    id: 'eq-3b',
+    name: 'Hydrogen Peroxide Low-Temperature Sterilizer',
+    equipmentId: 'PL-01',
+    category: 'Low-Temperature / Plasma Sterilizers',
+    manufacturer: 'ASP / Sterrad',
+    model: 'Sterrad 100NX Hydrogen Peroxide System',
+    serialNumber: 'DEMO-PL01-2026',
+    location: 'Plasma Sterilization Bay #01',
+    status: 'READY',
+    temperature: '50.0 °C',
+    pressure: '0.45 mbar',
+    lastPMDate: '2026-07-20',
+    nextPMDate: '2026-08-20',
+    lastCalibrationDate: '2026-06-18',
+    nextCalibrationDate: '2026-09-18',
+    installationDate: '2022-03-10',
+    responsibleDept: 'CSSD Low-Temp Sterilization',
+    riskClassification: 'Class IIb Hydrogen Peroxide Vapor Sterilizer',
+    currentOperator: 'EMP-8042 (Sterilization Specialist)',
+    lastUpdated: 'Aug 10, 2026 01:10 PM',
+    relatedTraceabilityId: 'PL-2026-0810-001',
+    description: 'Vaporized hydrogen peroxide low-temperature gas plasma sterilizer for heat and moisture-sensitive optical/lumened devices.'
+  },
+  {
+    id: 'eq-3c',
+    name: 'Hydrogen Peroxide Low-Temperature Sterilizer',
+    equipmentId: 'PL-02',
+    category: 'Low-Temperature / Plasma Sterilizers',
+    manufacturer: 'ASP / Sterrad',
+    model: 'Sterrad NX System',
+    serialNumber: 'DEMO-PL02-2026',
+    location: 'Plasma Sterilization Bay #02',
+    status: 'IN STERILIZATION',
+    temperature: '50.2 °C (SIMULATED)',
+    pressure: '0.45 mbar (SIMULATED)',
+    cycleNumber: 'PL-2026-0810-001',
+    progress: 68,
+    lastPMDate: '2026-07-10',
+    nextPMDate: '2026-08-25',
+    lastCalibrationDate: '2026-05-30',
+    nextCalibrationDate: '2026-08-30',
+    installationDate: '2023-01-15',
+    responsibleDept: 'CSSD Low-Temp Sterilization',
+    riskClassification: 'Class IIb Hydrogen Peroxide Vapor Sterilizer',
+    currentOperator: 'EMP-8042 (Sterilization Specialist)',
+    lastUpdated: 'Aug 10, 2026 01:12 PM',
+    relatedTraceabilityId: 'PL-2026-0810-001',
+    description: 'Compact vaporized hydrogen peroxide low-temperature sterilizer for urgent endoscopic instruments.'
   },
   {
     id: 'eq-4',

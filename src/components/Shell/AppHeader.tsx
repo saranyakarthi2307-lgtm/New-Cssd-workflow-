@@ -46,8 +46,16 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           </div>
         </div>
 
-        {/* Active Shift & Station Badge */}
-        <div className="hidden md:flex items-center gap-4 text-xs text-slate-300">
+        {/* Active Shift & Station Badge & Header Notification */}
+        <div className="hidden lg:flex items-center gap-3 text-xs text-slate-300">
+          <div className="flex items-center gap-2 px-3 py-1 rounded-xl bg-slate-950/90 border border-slate-800 text-[11px] font-mono">
+            <span className="text-cyan-400 font-bold">Shift Protocol</span>
+            <span className="text-slate-600">•</span>
+            <span className="text-slate-400">ISO 13485 Guidance</span>
+            <span className="text-slate-600">•</span>
+            <span className="text-slate-300">BI Lot #2026-B82 active. Bowie-Dick test verified at 06:15 AM.</span>
+          </div>
+
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800">
             <Clock className="w-3.5 h-3.5 text-cyan-400" />
             <span className="text-slate-400">Shift:</span>

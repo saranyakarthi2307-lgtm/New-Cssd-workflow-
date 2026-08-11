@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   CheckCircle2, 
   UserCheck, 
   ArrowLeft
 } from 'lucide-react';
-import { User, NavModule, ReceivedItem } from '../../types';
+import { User, NavModule } from '../../types';
+import { useCSSD } from '../../context/CSSDContext';
 import { SidebarNav } from '../Navigation/SidebarNav';
 import { OverviewMetrics } from '../Dashboard/OverviewMetrics';
 import { EquipmentStatusGrid } from '../Dashboard/EquipmentStatusGrid';
@@ -17,11 +18,18 @@ import { InspectionAssemblyModule } from '../InspectionAssembly/InspectionAssemb
 import { PackagingModule } from '../Packaging/PackagingModule';
 import { SterilizationModule } from '../Sterilization/SterilizationModule';
 import { ETOSterilizationModule } from '../ETOSterilization/ETOSterilizationModule';
+import { PlasmaSterilizationModule } from '../PlasmaSterilization/PlasmaSterilizationModule';
 import { StorageModule } from '../Storage/StorageModule';
 import { DispatchModule } from '../Dispatch/DispatchModule';
 import { TraceabilityModule } from '../Traceability/TraceabilityModule';
 import { InventoryModule } from '../Inventory/InventoryModule';
 import { EquipmentModule } from '../Equipment/EquipmentModule';
+import { ChemicalIndicatorsModule } from '../ChemicalIndicators/ChemicalIndicatorsModule';
+import { BiologicalIndicatorsModule } from '../BiologicalIndicators/BiologicalIndicatorsModule';
+import { StaffModule } from '../Staff/StaffModule';
+import { ReportsModule } from '../Reports/ReportsModule';
+import { ArchiveModule } from '../Archive/ArchiveModule';
+import { SettingsModule } from '../Settings/SettingsModule';
 import { CreatorMark } from '../Common/CreatorMark';
 
 interface MainShellProps {
@@ -38,104 +46,19 @@ export const MainShell: React.FC<MainShellProps> = ({
   onCloseMobileNav
 }) => {
   const [activeModule, setActiveModule] = useState<NavModule>('Dashboard');
-
-  // Shared Queue state between Receiving and Decontamination
-  const [receivingQueue, setReceivingQueue] = useState<ReceivedItem[]>([
-    {
-      id: 'rcv-1',
-      referenceId: 'RCV-2026-9041',
-      department: 'Operating Theatre (OT)',
-      trayName: 'Major Surgical Set',
-      quantity: 2,
-      priority: 'STAT',
-      receivedFrom: 'Nurse Sarah (OT OR-02)',
-      receivedBy: user.name,
-      timestamp: '11:42 AM',
-      trayId: 'TRAY-OT-804',
-      barcode: 'BC-804921',
-      conditions: ['Intact', 'Grossly Soiled'],
-      remarks: 'Returned immediately post-op from OR 02.',
-      status: 'Received - Queued for Decon'
-    },
-    {
-      id: 'rcv-2',
-      referenceId: 'RCV-2026-9040',
-      department: 'Orthopaedics',
-      trayName: 'Orthopedic Power Tool Set',
-      quantity: 1,
-      priority: 'Urgent',
-      receivedFrom: 'Tech James (Ortho)',
-      receivedBy: 'Tech DEC-3029',
-      timestamp: '11:15 AM',
-      trayId: 'TRAY-ORTH-201',
-      barcode: 'BC-201884',
-      conditions: ['Intact'],
-      remarks: 'Power saws detached and verified.',
-      status: 'In Decontamination'
-    },
-    {
-      id: 'rcv-3',
-      referenceId: 'RCV-2026-9039',
-      department: 'ICU',
-      trayName: 'Central Line Set',
-      quantity: 3,
-      priority: 'Routine',
-      receivedFrom: 'Nurse Paul (ICU Bed 04)',
-      receivedBy: 'Tech DEC-3029',
-      timestamp: '10:50 AM',
-      trayId: 'TRAY-ICU-105',
-      barcode: 'BC-105772',
-      conditions: ['Sharps Present', 'Grossly Soiled'],
-      remarks: 'Sharps safely disposed into biohazard sharps bin prior to wash.',
-      status: 'Received - Queued for Decon'
-    },
-    {
-      id: 'rcv-4',
-      referenceId: 'RCV-2026-9038',
-      department: 'Emergency',
-      trayName: 'Trauma Requisition Set',
-      quantity: 1,
-      priority: 'STAT',
-      receivedFrom: 'ER Courier Mark',
-      receivedBy: user.name,
-      timestamp: '10:10 AM',
-      trayId: 'TRAY-ER-502',
-      barcode: 'BC-502110',
-      conditions: ['Wet'],
-      remarks: 'Pre-treated with enzymatic spray at ER decon station.',
-      status: 'Ready for Packaging',
-      deconDetails: {
-        deconRefId: 'DEC-2026-8801',
-        method: 'Washer Disinfector',
-        washerId: 'WD-02 (Steelco Thermal)',
-        operator: 'Tech DEC-3029',
-        startTime: '10:15 AM',
-        completionTime: '10:55 AM',
-        safetyChecksPassed: true,
-        deconStatus: 'Cleaning Complete'
-      },
-      inspectionDetails: {
-        inspectionRefId: 'INS-2026-7712',
-        inspectedBy: 'Tech INS-502',
-        inspectionTime: '11:15 AM',
-        checklistPassed: true,
-        missingInstruments: [],
-        damagedInstruments: [],
-        assemblyVerified: true,
-        verifiedCount: 9,
-        expectedCount: 9,
-        decision: 'PASS — READY FOR PACKAGING',
-        notes: 'All trauma instruments inspected under magnification. Joint lock tension verified.'
-      }
-    }
-  ]);
+  const { receivingQueue, setReceivingQueue, setActiveModule: setContextActiveModule } = useCSSD();
 
   const handleModuleSelect = (mod: NavModule) => {
     setActiveModule(mod);
+    setContextActiveModule(mod);
     if (onCloseMobileNav) {
       onCloseMobileNav();
     }
   };
+
+  useEffect(() => {
+    setContextActiveModule(activeModule);
+  }, [activeModule, setContextActiveModule]);
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] bg-slate-950 relative">
@@ -249,6 +172,12 @@ export const MainShell: React.FC<MainShellProps> = ({
             receivingQueue={receivingQueue}
             onUpdateQueue={setReceivingQueue}
           />
+        ) : activeModule === 'Plasma / Low-Temperature Sterilization' ? (
+          <PlasmaSterilizationModule
+            user={user}
+            onBackToDashboard={() => setActiveModule('Dashboard')}
+            onNavigateToTraceability={() => setActiveModule('Traceability')}
+          />
         ) : activeModule === 'Storage' ? (
           <StorageModule
             user={user}
@@ -281,8 +210,49 @@ export const MainShell: React.FC<MainShellProps> = ({
             onBackToDashboard={() => setActiveModule('Dashboard')}
             onNavigateToTraceability={() => setActiveModule('Traceability')}
           />
+        ) : activeModule === 'Chemical Indicators' ? (
+          <ChemicalIndicatorsModule
+            user={user}
+            onBackToDashboard={() => setActiveModule('Dashboard')}
+            onNavigateToTraceability={() => setActiveModule('Traceability')}
+          />
+        ) : activeModule === 'Biological Indicators' ? (
+          <BiologicalIndicatorsModule
+            user={user}
+            onBackToDashboard={() => setActiveModule('Dashboard')}
+            onNavigateToTraceability={(loadOrPkgId) => {
+              setActiveModule('Traceability');
+            }}
+          />
+        ) : activeModule === 'Staff' ? (
+          <StaffModule
+            user={user}
+            onBackToDashboard={() => setActiveModule('Dashboard')}
+            onNavigateToTraceability={() => setActiveModule('Traceability')}
+          />
+        ) : activeModule === 'Reports' ? (
+          <ReportsModule
+            user={user}
+            onBackToDashboard={() => setActiveModule('Dashboard')}
+            onNavigateToTraceability={(referenceId) => {
+              setActiveModule('Traceability');
+            }}
+          />
+        ) : activeModule === 'Archive' ? (
+          <ArchiveModule
+            user={user}
+            onBackToDashboard={() => setActiveModule('Dashboard')}
+            onNavigateToTraceability={(referenceId) => {
+              setActiveModule('Traceability');
+            }}
+          />
+        ) : activeModule === 'Settings' ? (
+          <SettingsModule
+            user={user}
+            onBackToDashboard={() => setActiveModule('Dashboard')}
+          />
         ) : (
-          /* When clicking any of the other 14 modules */
+          /* When clicking any of the other modules */
           <ModulePlaceholder 
             moduleName={activeModule}
             onBackToDashboard={() => setActiveModule('Dashboard')}

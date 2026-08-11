@@ -7,6 +7,7 @@ import {
   PackageCheck, 
   Flame, 
   Wind, 
+  Zap,
   Warehouse, 
   Send, 
   QrCode, 
@@ -53,6 +54,7 @@ const NAV_GROUPS: NavGroup[] = [
       { name: 'Packaging', icon: PackageCheck, badge: '14', badgeColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30' },
       { name: 'Sterilization', icon: Flame, badge: '6 Active', badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
       { name: 'ETO Sterilization', icon: Wind, badge: '2 Active', badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/30' },
+      { name: 'Plasma / Low-Temperature Sterilization', icon: Zap, badge: '3 Active', badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' },
       { name: 'Storage', icon: Warehouse, badge: '1,240', badgeColor: 'bg-slate-700 text-slate-300 border-slate-600' },
       { name: 'Issue / Dispatch', icon: Send, badge: '31 OR', badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
       { name: 'Traceability', icon: QrCode },
@@ -70,8 +72,8 @@ const NAV_GROUPS: NavGroup[] = [
   {
     category: 'Administration',
     items: [
-      { name: 'Staff', icon: Users },
-      { name: 'Reports', icon: BarChart3 },
+      { name: 'Staff', icon: Users, badge: '32 Staff', badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' },
+      { name: 'Reports', icon: BarChart3, badge: 'Demo Data', badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' },
       { name: 'Archive', icon: Archive },
       { name: 'Settings', icon: Settings },
     ]

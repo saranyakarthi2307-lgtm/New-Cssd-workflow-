@@ -5,12 +5,14 @@ import {
   PackageCheck, 
   Flame, 
   Wind, 
+  Zap,
   Warehouse, 
   Send, 
   AlertTriangle,
   ArrowUpRight
 } from 'lucide-react';
 import { NavModule } from '../../types';
+import { useCSSD } from '../../context/CSSDContext';
 
 interface OverviewMetricsProps {
   onSelectModule?: (module: NavModule) => void;
@@ -28,11 +30,13 @@ interface MetricItem {
 }
 
 export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ onSelectModule }) => {
+  const { computedStats } = useCSSD();
+
   const metrics: MetricItem[] = [
     {
       title: "Today's Receiving",
-      value: "148 Trays",
-      subtitle: "+12 vs yesterday",
+      value: `${computedStats.todayReceivingTrays} Trays`,
+      subtitle: "Active queue items",
       icon: Inbox,
       color: "from-cyan-500/20 to-blue-500/10 border-cyan-500/30 text-cyan-400 hover:border-cyan-400/80",
       badge: "Normal Flow",
@@ -41,27 +45,27 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ onSelectModule
     },
     {
       title: "Decontamination Queue",
-      value: "18 Batches",
+      value: `${computedStats.deconQueueCount} Batches`,
       subtitle: "Avg wash time: 45m",
       icon: Sparkles,
       color: "from-teal-500/20 to-emerald-500/10 border-teal-500/30 text-teal-400 hover:border-teal-400/80",
-      badge: "2 Priority OR",
+      badge: "In Wash/Queue",
       badgeColor: "bg-amber-500/10 text-amber-300 border-amber-500/20",
       targetModule: "Cleaning / Decontamination"
     },
     {
       title: "Assembly & Packaging",
-      value: "26 Sets",
+      value: `${computedStats.assemblyPackagingCount} Sets`,
       subtitle: "Inspected & Wrapped",
       icon: PackageCheck,
       color: "from-blue-500/20 to-indigo-500/10 border-blue-500/30 text-blue-400 hover:border-blue-400/80",
-      badge: "14 Ready for Steam",
+      badge: "Ready for Autoclave",
       badgeColor: "bg-blue-500/10 text-blue-300 border-blue-500/20",
       targetModule: "Packaging"
     },
     {
       title: "Steam Sterilization",
-      value: "6 Active Cycles",
+      value: `${computedStats.activeSteamCycles} Active Cycles`,
       subtitle: "Autoclaves 01, 02, 03",
       icon: Flame,
       color: "from-amber-500/20 to-orange-500/10 border-amber-500/30 text-amber-400 hover:border-amber-400/80",
@@ -71,8 +75,8 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ onSelectModule
     },
     {
       title: "ETO Cycles",
-      value: "2 Gas Batches",
-      subtitle: "Aeration Phase: 04h 15m",
+      value: `${computedStats.activeETOCycles} Gas Batches`,
+      subtitle: "Aeration & Exposure",
       icon: Wind,
       color: "from-purple-500/20 to-violet-500/10 border-purple-500/30 text-purple-400 hover:border-purple-400/80",
       badge: "Aeration Active",
@@ -80,29 +84,39 @@ export const OverviewMetrics: React.FC<OverviewMetricsProps> = ({ onSelectModule
       targetModule: "ETO Sterilization"
     },
     {
-      title: "Ready for Storage",
-      value: "1,240 Packs",
-      subtitle: "Sterile Hold Bay 4",
+      title: "Plasma / Low-Temp",
+      value: `${computedStats.activePlasmaCycles} Active Loads`,
+      subtitle: "H₂O₂ Vapor Systems",
+      icon: Zap,
+      color: "from-cyan-500/20 to-teal-500/10 border-cyan-500/30 text-cyan-400 hover:border-cyan-400/80",
+      badge: "Low-Temp Active",
+      badgeColor: "bg-cyan-500/10 text-cyan-300 border-cyan-500/20",
+      targetModule: "Plasma / Low-Temperature Sterilization"
+    },
+    {
+      title: "Sterile Inventory",
+      value: `${computedStats.totalInventoryItems} Items`,
+      subtitle: `${computedStats.sterileSetsCount} Sterile Sets`,
       icon: Warehouse,
       color: "from-slate-700/40 to-slate-800/20 border-slate-700 text-slate-300 hover:border-slate-500",
-      badge: "Inventory Balanced",
-      badgeColor: "bg-slate-800 text-slate-300 border-slate-700",
-      targetModule: "Storage"
+      badge: `${computedStats.lowStockCount} Low Stock`,
+      badgeColor: computedStats.lowStockCount > 0 ? "bg-amber-500/10 text-amber-300 border-amber-500/30" : "bg-slate-800 text-slate-300 border-slate-700",
+      targetModule: "Inventory"
     },
     {
       title: "Ready for Issue / OR",
-      value: "31 Dispatch Orders",
+      value: `${computedStats.readyForDispatchOrders} Orders`,
       subtitle: "Major Surgery & Trauma",
       icon: Send,
       color: "from-emerald-500/20 to-teal-500/10 border-emerald-500/30 text-emerald-400 hover:border-emerald-400/80",
-      badge: "OR 03 & 07 Request",
+      badge: "OR Request Queue",
       badgeColor: "bg-emerald-500/10 text-emerald-300 border-emerald-500/20",
       targetModule: "Issue / Dispatch"
     },
     {
       title: "Alerts & Sign-Offs",
-      value: "2 Pending",
-      subtitle: "1 BI Incubation Read",
+      value: `${computedStats.activeAlertsCount} Active`,
+      subtitle: `${computedStats.pendingBiIncubationsCount} Pending BI Read`,
       icon: AlertTriangle,
       color: "from-rose-500/20 to-red-500/10 border-rose-500/30 text-rose-400 hover:border-rose-400/80",
       badge: "Attention Req.",

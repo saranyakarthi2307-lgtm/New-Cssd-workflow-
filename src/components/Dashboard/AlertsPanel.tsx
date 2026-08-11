@@ -8,44 +8,21 @@ import {
   Info
 } from 'lucide-react';
 import { CSSDAlert, NavModule } from '../../types';
+import { useCSSD } from '../../context/CSSDContext';
 
 interface AlertsPanelProps {
   onSelectModule?: (module: NavModule) => void;
 }
 
 export const AlertsPanel: React.FC<AlertsPanelProps> = ({ onSelectModule }) => {
-  const alerts: (CSSDAlert & { targetModule: NavModule })[] = [
-    {
-      id: 'alt-1',
-      severity: 'critical',
-      title: 'OR 03 Stat Request - Major Ortho Tray',
-      description: 'Operating Room 03 requested immediate dispatch of Orthopedic Power Tool Set (Tray ID #OR-TH-09).',
-      timestamp: '10 mins ago',
-      location: 'Issue / Dispatch Hub',
-      actionRequired: 'Verify Sterile Indicator & Dispatch',
-      targetModule: 'Issue / Dispatch'
-    },
-    {
-      id: 'alt-2',
-      severity: 'warning',
-      title: 'Biological Indicator Incubation Read Due',
-      description: 'Rapid BI Vial #BI-LOT-8820 in Incubator 02 completes 2-hour incubation cycle at 11:30 AM.',
-      timestamp: '25 mins ago',
-      location: 'Quality Assurance Lab',
-      actionRequired: 'Log Reader Fluorometric Result',
-      targetModule: 'Biological Indicators'
-    },
-    {
-      id: 'alt-3',
-      severity: 'info',
-      title: 'Autoclave 02 Cooling Cycle Finished',
-      description: 'Batch #AUT-903 steam sterilization and drying complete. Ready for unloading to sterile storage.',
-      timestamp: '40 mins ago',
-      location: 'Sterilization Bay 02',
-      actionRequired: 'Unload & Transfer to Hold Zone',
-      targetModule: 'Sterilization'
-    },
-  ];
+  const { alerts } = useCSSD();
+
+  const getTargetModule = (location: string): NavModule => {
+    if (location.includes('Dispatch') || location.includes('Issue')) return 'Issue / Dispatch';
+    if (location.includes('Quality')) return 'Biological Indicators';
+    if (location.includes('Sterilization')) return 'Sterilization';
+    return 'Dashboard';
+  };
 
   const getSeverityStyle = (severity: CSSDAlert['severity']) => {
     switch (severity) {
@@ -84,18 +61,19 @@ export const AlertsPanel: React.FC<AlertsPanelProps> = ({ onSelectModule }) => {
         </div>
 
         <span className="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-          3 Pending Actions
+          {alerts.length} Active Alerts
         </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {alerts.map((alert) => {
           const style = getSeverityStyle(alert.severity);
+          const targetModule = getTargetModule(alert.location);
           return (
             <button
               key={alert.id}
               type="button"
-              onClick={() => onSelectModule && onSelectModule(alert.targetModule)}
+              onClick={() => onSelectModule && onSelectModule(targetModule)}
               id={`alert-card-${alert.id}`}
               className={`text-left p-4 rounded-2xl border ${style.card} space-y-3 flex flex-col justify-between transition-all duration-200 hover:scale-[1.01] active:scale-[0.98] cursor-pointer group focus:outline-none focus:ring-2 focus:ring-cyan-500/40`}
             >

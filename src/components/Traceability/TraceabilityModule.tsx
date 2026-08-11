@@ -394,6 +394,115 @@ const DEMO_EXCEPTION_RECORD: TraceabilityRecord = {
   ]
 };
 
+// TERTIARY EXAMPLE FOR PLASMA / LOW-TEMPERATURE STERILIZATION
+const DEMO_PLASMA_RECORD: TraceabilityRecord = {
+  packageId: 'PKG-2026-5162',
+  referenceId: 'RCV-2026-9042',
+  trayId: 'TRAY-OT-PL-210',
+  setName: 'Flexible Optical Instrument Set',
+  department: 'Operating Theatre',
+  sterilizationLoadId: 'PL-2026-0810-001',
+  dispatchRequestId: 'REQ-2026-OT-0199',
+  dispatchId: 'DSP-2026-0810-004',
+  barcode: 'BC-OPT-210-9042',
+
+  currentStatus: 'STORED IN STERILE BAY',
+  sterilityStatus: 'RELEASED',
+  packageIntegrity: 'VERIFIED INTACT',
+  sterilizationMethod: 'Hydrogen Peroxide Low-Temperature Sterilization',
+  currentLocation: 'Sterile Storage — Low-Temp Rack Bay 01',
+  finalDestination: 'Operating Theatre — OT 04',
+  chainCompletedCount: 7,
+
+  createdAt: '2026-08-10 08:30 AM',
+  lastUpdated: '2026-08-10 11:45 AM',
+  receivingOperator: 'Sterilization Specialist (EMP-8042)',
+  deconOperator: 'Tech DEC-3029',
+  inspector: 'Tech INS-502',
+  packagingOperator: 'Sterilization Specialist (EMP-8042)',
+  sterilizationOperator: 'Sterilization Specialist (EMP-8042)',
+  storageLocation: 'Low-Temp Rack Bay 01 (Bin 04)',
+  dispatchOperator: 'Tech DSP-104',
+  receivingStaff: 'Nurse OT-04',
+
+  receiving: {
+    reference: 'RCV-2026-9042',
+    tray: 'TRAY-OT-PL-210',
+    set: 'Flexible Optical Instrument Set',
+    source: 'Operating Theatre',
+    receivedBy: 'Sterilization Specialist (EMP-8042)',
+    receivedTime: '08:30 AM (Aug 10)',
+    status: 'Received → Decontamination Queue',
+    conditions: ['Intact', 'Moisture-Sensitive Optical Device'],
+    remarks: 'Delicate flexible endoscope camera set for low-temp processing.'
+  },
+  decontamination: {
+    cleaningMethod: 'Manual Pre-Clean + Ultrasonic (Enzymatic)',
+    equipment: 'US-01 / Decon Bay #01',
+    operator: 'Tech DEC-3029',
+    completedTime: '09:15 AM (Aug 10)',
+    parametersPassed: true,
+    status: 'Cleaning Complete'
+  },
+  inspectionAssembly: {
+    inspector: 'Tech INS-502',
+    result: 'PASS — READY FOR PACKAGING',
+    instrumentCount: '12 Expected / 12 Verified',
+    inspectionTime: '09:45 AM (Aug 10)',
+    magnificationCheckPassed: true,
+    status: 'Assembly Verified'
+  },
+  packaging: {
+    packageId: 'PKG-2026-5162',
+    packagingSystem: 'Approved Tyvek / Poly Pouch',
+    externalCI: 'PASS',
+    internalCI: 'Low-Temp Chemical Indicator — PASS',
+    packageIntegrity: 'VERIFIED INTACT',
+    operator: 'Sterilization Specialist (EMP-8042)',
+    packagingTime: '10:15 AM (Aug 10)',
+    status: 'Packaging Complete'
+  },
+  sterilization: {
+    loadId: 'PL-2026-0810-001',
+    sterilizer: 'PL-01 Hydrogen Peroxide System',
+    cycle: 'Hospital Validated Plasma Cycle',
+    exposure: '28 minutes',
+    ci: 'PASS',
+    bi: 'PASS',
+    cycleStatus: 'COMPLETE',
+    releaseDecision: 'RELEASED TO STERILE STORAGE',
+    sterilizationTime: '11:00 AM (Aug 10)',
+    operator: 'Sterilization Specialist (EMP-8042)',
+    status: 'Sterilized — Released'
+  },
+  releaseQA: {
+    releaseId: 'REL-PL-2026-0810-001',
+    verifiedBy: 'Quality Assurance Auditor',
+    verificationTime: '11:30 AM (Aug 10)',
+    physicalChemicalVerification: 'PASS — Cycle telemetry & H₂O₂ CI Verified',
+    biologicalIndicatorVerification: 'PASS (Low-Temp BI Negative @ Readout)',
+    decision: 'RELEASED',
+    status: 'QA Approved'
+  },
+  sterileStorage: {
+    storageRack: 'SS-PL-01',
+    location: 'Low-Temp Sterile Storage Bay 01',
+    storageTime: '11:45 AM (Aug 10)',
+    storageVerification: 'PASS',
+    status: 'In Sterile Storage — Ready for Issue'
+  },
+  issueDispatch: {
+    requestId: 'REQ-2026-OT-0199',
+    dispatchId: 'DSP-2026-0810-004',
+    department: 'Operating Theatre',
+    receivedBy: 'Nurse OT-04',
+    location: 'OT-04 Holding Bay',
+    dispatchTime: 'Pending Dispatch',
+    status: 'Ready for Issue'
+  },
+  exceptions: []
+};
+
 export const TraceabilityModule: React.FC<TraceabilityModuleProps> = ({
   user,
   onBackToDashboard
@@ -452,6 +561,17 @@ export const TraceabilityModule: React.FC<TraceabilityModuleProps> = ({
       query.includes('HOLD')
     ) {
       setActiveRecord(DEMO_EXCEPTION_RECORD);
+    } else if (
+      query === 'PKG-2026-5162' ||
+      query === 'RCV-2026-9042' ||
+      query === 'TRAY-OT-PL-210' ||
+      query === 'PL-2026-0810-001' ||
+      query.startsWith('PL-') ||
+      query.includes('5162') ||
+      query.includes('PLASMA') ||
+      query.includes('OPTICAL')
+    ) {
+      setActiveRecord(DEMO_PLASMA_RECORD);
     } else {
       // Dynamic fallback record generated from search term
       const dynamicRecord: TraceabilityRecord = {
@@ -1248,7 +1368,9 @@ export const TraceabilityModule: React.FC<TraceabilityModuleProps> = ({
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-slate-100 text-sm">STAGE 5: STERILIZATION CYCLE</span>
+                  <span className="font-bold text-slate-100 text-sm">
+                    STAGE 5: {activeRecord.sterilizationLoadId.startsWith('PL-') ? 'PLASMA / LOW-TEMPERATURE STERILIZATION CYCLE' : activeRecord.sterilizationLoadId.startsWith('ETO-') ? 'ETO STERILIZATION CYCLE' : 'STEAM STERILIZATION CYCLE'}
+                  </span>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-mono font-bold">
                     CYCLE COMPLETE
                   </span>

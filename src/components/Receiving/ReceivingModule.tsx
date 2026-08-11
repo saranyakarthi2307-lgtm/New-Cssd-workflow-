@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useCSSD } from '../../context/CSSDContext';
 import { 
   Inbox, 
   Building2, 
@@ -132,6 +133,7 @@ export const ReceivingModule: React.FC<ReceivingModuleProps> = ({
   onUpdateQueue,
   onNavigateToDecon
 }) => {
+  const { addAuditEvent } = useCSSD();
   // Department State
   const [selectedDept, setSelectedDept] = useState<string>('Operating Theatre (OT)');
   
@@ -333,6 +335,14 @@ export const ReceivingModule: React.FC<ReceivingModuleProps> = ({
     };
 
     updateQueue([newEntry, ...receivingQueue]);
+
+    addAuditEvent(
+      'RECEIVE_LOG',
+      'Receiving',
+      newRefId,
+      user.name,
+      `Received ${quantity}x ${selectedTrayName} (${selectedDept}). Priority: ${priority}, Conditions: ${selectedConditions.join(', ')}`
+    );
 
     // Show Confirmation Banner
     setConfirmationBanner({
